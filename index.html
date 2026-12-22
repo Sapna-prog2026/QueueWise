@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QueueWise — Digital Queue Management</title>
+  <!-- SVG Favicon matching QueueWise navy & purple brand -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2317254e'/%3E%3Ccircle cx='22' cy='24' r='6' fill='%23ffffff'/%3E%3Cpath d='M12 44c0-6 4.5-10 10-10s10 4 10 10' fill='%23ffffff'/%3E%3Crect x='36' y='16' width='18' height='26' rx='4' fill='%236b48c7'/%3E%3Cpath d='M41 29l3.5 3.5L50 26' stroke='%23ffffff' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #f8f5ef;
+      --surface: #ffffff;
+      --surface-alt: #f3efe7;
+      --text: #17254e;
+      --muted: #5a6682;
+      --border: #dfd8cb;
+      --primary: #17254e;
+      --primary-hover: #0f1936;
+      --accent: #6b48c7;
+      --accent-hover: #5838ad;
+      --primary-soft: #eef1f8;
+      --accent-soft: #f2eefc;
+      --success: #0f766e;
+      --success-soft: #ecfdf5;
+      --warning: #b45309;
+      --warning-soft: #fffbeb;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --priority: #6b48c7;
+      --priority-soft: #f2eefc;
+      --radius: 16px;
+      --shadow: 0 6px 20px rgba(23, 37, 78, 0.06);
+    }
+
+    body.high-contrast {
+      --bg: #000000;
+      --surface: #0b0b0b;
+      --surface-alt: #181818;
+      --text: #ffffff;
+      --muted: #e5e7eb;
+      --border: #facc15;
+      --primary: #facc15;
+      --primary-hover: #fde047;
+      --accent: #c084fc;
+      --accent-hover: #d8b4fe;
+      --primary-soft: #262626;
+      --accent-soft: #24103a;
+      --success: #4ade80;
+      --success-soft: #052e16;
+      --warning: #fbbf24;
+      --warning-soft: #271b04;
+      --danger: #f87171;
+      --danger-soft: #2a0a0a;
+      --priority: #c084fc;
+      --priority-soft: #24103a;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 10px rgba(23, 37, 78, 0.05);
+    }
+    .header-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo-frame {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #f8f5ef;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px 10px;
+      height: 46px;
+      overflow: hidden;
+    }
+    .logo-frame img {
+      height: 100%;
+      width: auto;
+      max-width: 170px;
+      object-fit: contain;
+      display: block;
+    }
+    .brand-sub { font-size: 11px; color: var(--muted); font-weight: 700; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .seg-group {
+      display: inline-flex;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 3px;
+      gap: 2px;
+    }
+    button, input, select {
+      font-family: inherit;
+      font-size: 14px;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-weight: 700;
+      transition: all 0.15s ease;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-ghost { background: transparent; color: var(--text); }
+    .btn-ghost:hover { background: var(--surface-alt); }
+    .btn-active { background: var(--primary); color: #fff; }
+    body.high-contrast .btn-active { color: #000; }
+    .btn-outline { background: var(--surface); color: var(--text); border-color: var(--border); }
+    .btn-outline:hover { background: var(--surface-alt); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    body.high-contrast .btn-primary { color: #000; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-accent:hover { background: var(--accent-hover); }
+    body.high-contrast .btn-accent { color: #000; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+    /* Cards & Layout */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .stack > * + * { margin-top: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 900px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
+
+    .field { margin-bottom: 12px; }
+    label.lbl {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    input[type="text"], input[type="password"], input[type="tel"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-weight: 600;
+    }
+    input:focus, select:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .check-row input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--accent); }
+
+    /* ETA Preview */
+    .eta-box {
+      background: var(--accent-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .eta-stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+    }
+    .eta-val { font-size: 20px; font-weight: 900; color: var(--primary); }
+    .eta-lbl { font-size: 10px; font-weight: 800; color: var(--muted); text-transform: uppercase; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      border: 1px solid transparent;
+    }
+    .b-waiting { background: var(--warning-soft); color: var(--warning); border-color: var(--warning); }
+    .b-called { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
+    .b-completed { background: var(--success-soft); color: var(--success); border-color: var(--success); }
+    .b-skipped { background: var(--surface-alt); color: var(--muted); border-color: var(--border); }
+    .b-cancelled { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
+    .b-priority { background: var(--priority-soft); color: var(--priority); border-color: var(--priority); }
+
+    /* Alerts & Banners */
+    .alert-banner {
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 12px;
+      border: 1px solid var(--warning);
+      background: var(--warning-soft);
+      color: var(--text);
+    }
+    .alert-urgent {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.012); }
+    }
+
+    /* Counter Cards */
+    .counter-card {
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      background: var(--surface-alt);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .counter-card.serving { border-color: var(--accent); background: var(--accent-soft); }
+    .counter-card.paused { border-color: var(--warning); opacity: 0.88; }
+    .token-hero {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: var(--primary);
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { font-size: 11px; text-transform: uppercase; color: var(--muted); }
+    .table-wrap { overflow-x: auto; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(23, 37, 78, 0.62);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 460px;
+      background: var(--surface);
+      border: 2px solid var(--accent);
+      border-radius: 20px;
+      padding: 24px;
+      text-align: left;
+      box-shadow: 0 24px 54px rgba(23, 37, 78, 0.35);
+    }
+    .modal.center { text-align: center; }
+
+    /* Toast */
+    #toast-wrap {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 340px;
+    }
+    .toast {
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border-left: 4px solid var(--accent);
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 10px 24px rgba(23, 37, 78, 0.25);
+    }
+    .hidden { display: none !important; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .row-gap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="logo-frame">
+          <img
+            src="GEM_PHOTO_41684857-C0CC-422B-9CEA-047FF2FD2FC3_L0_001_DD0B93BE-722B-44E9-9F95-17D0AFCBF490_2C45B078-5728-467A-B502-61CD3E71B87C.png"
+            alt="QueueWise Logo"
+            onerror="this.style.display='none';document.getElementById('hdr-logo-fallback').style.display='inline-flex';"
+          />
+          <span id="hdr-logo-fallback" style="display:none;align-items:center;gap:6px;font-weight:900;font-size:17px;color:var(--primary);">
+            <span style="color:var(--accent);">✓</span> QueueWise
+          </span>
+        </div>
+        <div class="brand-sub" id="hdr-sub">Less Waiting. Better Managing.</div>
+      </div>
+      <div class="controls">
+        <div class="seg-group">
+          <button id="tab-visitor" class="btn-active btn-sm" onclick="switchView('visitor')">Visitor View</button>
+          <button id="tab-staff" class="btn-ghost btn-sm" onclick="switchView('staff')">Staff Portal</button>
+        </div>
+        <button id="btn-lang" class="btn-outline btn-sm" onclick="toggleLang()">हिन्दी</button>
+        <button id="btn-hc" class="btn-outline btn-sm" onclick="toggleContrast()">Contrast</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" id="app-root">
+    <!-- ==================== VISITOR VIEW ==================== -->
+    <section id="view-visitor">
+      <div class="grid-2">
+        <!-- Left: Join Queue Form -->
+        <div class="card" id="visitor-form-card">
+          <div class="row-between" style="margin-bottom:10px;">
+            <div>
+              <h2 style="margin:0;font-size:20px;font-weight:900;" id="v-title">Get Your Digital Token</h2>
+              <div class="muted" id="v-sub">Select category, branch location, and service.</div>
+            </div>
+            <button class="btn-outline btn-sm" onclick="simulateAdvanceQueue()">Demo: Advance -1</button>
+          </div>
+
+          <div class="field">
+            <label class="lbl" id="lbl-cat">1. Category</label>
+            <select id="v-category" onchange="onCategoryChange()"></select>
+          </div>
+
+          <div class="field">
+            <label class="lbl" id="lbl-branch">2. Branch / Location</label>
+            <select id="v-branch" onchange="onBranchChange()"></select>
+            <div class="muted" id="v-branch-addr" style="margin-top:4px;"></div>
+          </div>
+
+          <div class="field">
+            <label class="lbl" id="lbl-service">3. Service</label>
+            <select id="v-service" onchange="renderPreTokenETA()"></select>
+          </div>
+
+          <div class="eta-box">
+            <div class="row-between" style="margin-bottom:8px;">
+              <span style="font-size:12px;font-weight:800;" id="lbl-eta-preview">Estimated Wait Before Joining</span>
+              <span class="badge b-called" id="v-branch-status">OPEN</span>
+            </div>
+            <div class="grid-4">
+              <div class="eta-stat">
+                <div class="eta-val" id="eta-ahead">0</div>
+                <div class="eta-lbl">Ahead</div>
+              </div>
+              <div class="eta-stat">
+                <div class="eta-val" id="eta-avg">4m</div>
+                <div class="eta-lbl">Avg/Person</div>
+              </div>
+              <div class="eta-stat">
+                <div class="eta-val" id="eta-counters">3</div>
+                <div class="eta-lbl">Counters</div>
+              </div>
+              <div class="eta-stat">
+                <div class="eta-val" id="eta-wait">~0m</div>
+                <div class="eta-lbl">Est. Wait</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label class="lbl">Visitor Name</label>
+              <input type="text" id="v-name" placeholder="e.g., Aarav Sharma" />
+            </div>
+            <div class="field">
+              <label class="lbl">10-Digit Phone</label>
+              <input type="tel" id="v-phone" maxlength="10" placeholder="9876543210" />
+            </div>
+          </div>
+
+          <label class="check-row">
+            <input type="checkbox" id="v-priority" onchange="renderPreTokenETA()" />
+            <span>Differently-Abled / Senior Priority Assistance</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="v-consent" checked />
+            <span>I consent to masked contact use for queue updates only.</span>
+          </label>
+
+          <button class="btn-accent" style="width:100%;padding:12px;font-size:15px;" onclick="generateToken()">
+            Generate Digital Token
+          </button>
+        </div>
+
+        <!-- Right: Live Token / Thank You / My Visit History -->
+        <div class="stack">
+          <div class="card" id="visitor-thankyou-card" style="display:none;text-align:center;border-color:var(--success);">
+            <div style="font-size:42px;">🎉</div>
+            <h2 style="margin:6px 0;font-weight:900;color:var(--success);">Thank You &amp; Visit Again!</h2>
+            <p class="muted" id="ty-details">Your service has been completed.</p>
+            <button class="btn-success" onclick="backToHome()">Back to Home Screen</button>
+          </div>
+
+          <div class="card" id="visitor-live-card">
+            <div class="row-between" style="margin-bottom:8px;">
+              <span style="font-size:12px;font-weight:800;text-transform:uppercase;color:var(--muted);">Live Token Tracker</span>
+              <span class="badge b-waiting" id="live-status-badge">NO ACTIVE TOKEN</span>
+            </div>
+            <div id="live-alert-box"></div>
+            <div id="live-token-content" class="muted">Generate a token on the left to track your live queue position and countdown alerts.</div>
+          </div>
+
+          <div class="card">
+            <div class="row-between" style="margin-bottom:8px;">
+              <h3 style="margin:0;font-size:16px;font-weight:900;">My Visit History</h3>
+              <span class="muted" id="my-history-count">0 visits</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Token</th>
+                    <th>Branch</th>
+                    <th>Service</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="my-history-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STAFF PORTAL ==================== -->
+    <section id="view-staff" class="hidden">
+      <!-- Login Form -->
+      <div class="card" id="staff-login-card" style="max-width:480px;margin:20px auto;">
+        <div style="text-align:center;margin-bottom:14px;">
+          <div class="logo-frame" style="height:64px;padding:6px 14px;margin:0 auto 10px;">
+            <img
+              src="GEM_PHOTO_41684857-C0CC-422B-9CEA-047FF2FD2FC3_L0_001_DD0B93BE-722B-44E9-9F95-17D0AFCBF490_2C45B078-5728-467A-B502-61CD3E71B87C.png"
+              alt="QueueWise Logo"
+              onerror="this.style.display='none';document.getElementById('login-logo-fallback').style.display='inline-flex';"
+            />
+            <span id="login-logo-fallback" style="display:none;align-items:center;gap:6px;font-weight:900;font-size:20px;color:var(--primary);">
+              <span style="color:var(--accent);">✓</span> QueueWise
+            </span>
+          </div>
+          <h2 style="margin:0 0 4px;font-weight:900;">Branch Staff Login</h2>
+          <p class="muted" style="margin:0;">Strictly isolated per branch. Sign in with Employee ID &amp; Password.</p>
+        </div>
+
+        <div class="field">
+          <label class="lbl">Employee ID</label>
+          <input type="text" id="emp-id" placeholder="e.g., EMP-H101" />
+        </div>
+        <div class="field">
+          <label class="lbl">Password</label>
+          <input type="password" id="emp-pass" placeholder="Enter password" />
+        </div>
+        <div class="row-gap">
+          <button class="btn-primary" style="flex:1;padding:11px;" onclick="loginEmployee()">Sign In to Branch</button>
+          <button class="btn-accent" style="padding:11px;" onclick="openRegisterModal()">Register Branch</button>
+        </div>
+
+        <div style="margin-top:14px;">
+          <button class="btn-outline btn-sm" onclick="toggleDemoCreds()">Show / Hide Demo Credentials</button>
+          <div id="demo-creds-box" class="hidden" style="margin-top:8px;padding:10px;border-radius:10px;background:var(--surface-alt);border:1px solid var(--border);font-size:12px;">
+            <div><b>ABC Hospital (Main):</b> <span class="mono">EMP-H101</span> / <span class="mono">abc@123</span></div>
+            <div><b>City Care Hospital:</b> <span class="mono">EMP-H202</span> / <span class="mono">city@123</span></div>
+            <div><b>State College:</b> <span class="mono">EMP-C101</span> / <span class="mono">college@123</span></div>
+            <div><b>SBI Civil Lines:</b> <span class="mono">EMP-B101</span> / <span class="mono">bank@123</span></div>
+            <div><b>Collectorate Desk:</b> <span class="mono">EMP-G101</span> / <span class="mono">gov@123</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Authenticated Branch Dashboard -->
+      <div id="staff-dashboard" class="hidden stack">
+        <div class="card">
+          <div class="row-between">
+            <div>
+              <div class="badge b-called" id="staff-branch-badge">BRANCH</div>
+              <h2 style="margin:6px 0 2px;font-weight:900;" id="staff-branch-name">Branch Name</h2>
+              <div class="muted" id="staff-emp-info">Logged in</div>
+            </div>
+            <div class="row-gap">
+              <button class="btn-accent" onclick="autoAssignNext()">Auto-Assign Next</button>
+              <button class="btn-outline btn-sm" onclick="exportBranchCSV()">Export CSV</button>
+              <button class="btn-danger btn-sm" onclick="confirmResetDemo()">Reset Demo Data</button>
+              <button class="btn-outline btn-sm" onclick="logoutEmployee()">Logout</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Parallel Counters -->
+        <div class="card">
+          <div class="row-between" style="margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0;font-weight:900;">Parallel Counters (Simultaneous Service)</h3>
+              <div class="muted" id="fairness-note">Weighted fair priority active.</div>
+            </div>
+          </div>
+          <div class="grid-3" id="counters-grid"></div>
+        </div>
+
+        <!-- Waiting Queue + Skipped/Recall -->
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="margin:0 0 10px;font-weight:900;">Waiting Queue (This Branch)</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Token</th>
+                    <th>Visitor</th>
+                    <th>Phone</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="staff-waiting-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="margin:0 0 10px;font-weight:900;">Skipped / Recall &amp; Branch History</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Token</th>
+                    <th>Service</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="staff-history-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Pop-up Modal: Next, It's Your Turn! -->
+  <div class="modal-backdrop" id="turn-modal">
+    <div class="modal center">
+      <div style="font-size:44px;">🔔</div>
+      <h2 style="margin:8px 0;font-weight:900;color:var(--accent);" id="modal-title">Next, It's Your Turn!</h2>
+      <p class="muted" id="modal-desc" style="margin-bottom:16px;">Please proceed toward the service counter.</p>
+      <button class="btn-accent" style="width:100%;" onclick="closeTurnModal()">Got It</button>
+    </div>
+  </div>
+
+  <!-- Register New Branch & Staff Modal -->
+  <div class="modal-backdrop" id="register-modal">
+    <div class="modal">
+      <h3 style="margin:0 0 10px;font-weight:900;">Register New Branch &amp; Staff</h3>
+      <div class="field">
+        <label class="lbl">Category</label>
+        <select id="reg-cat"></select>
+      </div>
+      <div class="field">
+        <label class="lbl">Branch / Location Name</label>
+        <input type="text" id="reg-branch-name" placeholder="e.g., Apollo Clinic - Vijay Nagar" />
+      </div>
+      <div class="field">
+        <label class="lbl">Address</label>
+        <input type="text" id="reg-branch-addr" placeholder="e.g., Plot 9, Vijay Nagar, Indore" />
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label class="lbl">Token Prefix</label>
+          <input type="text" id="reg-prefix" maxlength="4" placeholder="AP" />
+        </div>
+        <div class="field">
+          <label class="lbl">Avg Service (mins)</label>
+          <input type="text" id="reg-avg" value="4" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label class="lbl">Employee ID</label>
+          <input type="text" id="reg-emp-id" placeholder="EMP-A301" />
+        </div>
+        <div class="field">
+          <label class="lbl">Password</label>
+          <input type="password" id="reg-emp-pass" placeholder="Min 4 chars" />
+        </div>
+      </div>
+      <div class="field">
+        <label class="lbl">Staff Name</label>
+        <input type="text" id="reg-emp-name" placeholder="e.g., Dr. Kavita Shah" />
+      </div>
+      <div class="row-gap" style="justify-content:flex-end;">
+        <button class="btn-outline" onclick="closeRegisterModal()">Cancel</button>
+        <button class="btn-primary" onclick="registerBranchAndStaff()">Create Branch</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal for Reset -->
+  <div class="modal-backdrop" id="reset-modal">
+    <div class="modal center" style="border-color:var(--danger);">
+      <h3 style="margin:0 0 8px;font-weight:900;color:var(--danger);">Reset Demo Data?</h3>
+      <p class="muted" style="margin-bottom:16px;">This restores sample branches, tokens, staff accounts, and counters.</p>
+      <div class="row-gap" style="justify-content:center;">
+        <button class="btn-outline" onclick="closeResetModal()">Cancel</button>
+        <button class="btn-danger" onclick="resetDemoData()">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-wrap"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'queuewise_branded_v1';
+      const MY_VISITS_KEY = 'queuewise_my_visits_v1';
+      const MAX_PRIORITY_STREAK = 3;
+
+      const CATEGORIES = [
+        { id: 'hospital', label: 'Hospital', labelHi: 'अस्पताल' },
+        { id: 'college', label: 'College', labelHi: 'कॉलेज' },
+        { id: 'bank', label: 'Bank', labelHi: 'बैंक' },
+        { id: 'govt', label: 'Government Office', labelHi: 'सरकारी कार्यालय' },
+        { id: 'other', label: 'Other', labelHi: 'अन्य' }
+      ];
+
+      const DEFAULT_STAFF = [
+        { empId: 'EMP-H101', pass: 'abc@123', name: 'Dr. Meera Nair', branchId: 'b_h1' },
+        { empId: 'EMP-H202', pass: 'city@123', name: 'Rohan Verma', branchId: 'b_h2' },
+        { empId: 'EMP-C101', pass: 'college@123', name: 'Prof. Anil Joshi', branchId: 'b_c1' },
+        { empId: 'EMP-B101', pass: 'bank@123', name: 'Kavita Rao', branchId: 'b_b1' },
+        { empId: 'EMP-G101', pass: 'gov@123', name: 'Suresh Tiwari', branchId: 'b_g1' }
+      ];
+
+      function makeCounters() {
+        return [
+          { id: 'c1', name: 'Counter 1', status: 'IDLE', tokenId: null, calledAt: null },
+          { id: 'c2', name: 'Counter 2', status: 'IDLE', tokenId: null, calledAt: null },
+          { id: 'c3', name: 'Counter 3', status: 'IDLE', tokenId: null, calledAt: null }
+        ];
+      }
+
+      function createSeedState() {
+        const now = Date.now();
+        return {
+          staffUsers: DEFAULT_STAFF.map(u => ({ ...u })),
+          branches: [
+            {
+              id: 'b_h1', categoryId: 'hospital', prefix: 'AH',
+              name: 'ABC Hospital - Main Road', address: '12 Main Road, Indore',
+              avgMins: 4, priorityStreak: 0, seq: 3,
+              counters: makeCounters(),
+              services: ['OPD Registration', 'Routine Checkup', 'Billing Enquiry']
+            },
+            {
+              id: 'b_h2', categoryId: 'hospital', prefix: 'CH',
+              name: 'City Care Hospital - Station Road', address: '45 Station Road, Indore',
+              avgMins: 5, priorityStreak: 0, seq: 1,
+              counters: makeCounters(),
+              services: ['General Registration', 'Lab Reports', 'Pharmacy']
+            },
+            {
+              id: 'b_c1', categoryId: 'college', prefix: 'SC',
+              name: 'State College - Campus A', address: 'University Road, Indore',
+              avgMins: 4, priorityStreak: 0, seq: 1,
+              counters: makeCounters(),
+              services: ['Fee Enquiry', 'Document Verification', 'Scholarship Desk']
+            },
+            {
+              id: 'b_b1', categoryId: 'bank', prefix: 'SB',
+              name: 'SBI - Civil Lines', address: '88 Civil Lines, Indore',
+              avgMins: 5, priorityStreak: 0, seq: 1,
+              counters: makeCounters(),
+              services: ['Account Enquiry', 'KYC Assistance', 'Passbook Desk']
+            },
+            {
+              id: 'b_g1', categoryId: 'govt', prefix: 'GC',
+              name: 'Collectorate Helpdesk', address: 'Collectorate Wing B, Indore',
+              avgMins: 6, priorityStreak: 0, seq: 1,
+              counters: makeCounters(),
+              services: ['Certificate Enquiry', 'Application Help']
+            },
+            {
+              id: 'b_o1', categoryId: 'other', prefix: 'OT',
+              name: 'Civic Service Hub', address: 'Central Plaza, Indore',
+              avgMins: 4, priorityStreak: 0, seq: 0,
+              counters: makeCounters(),
+              services: ['General Enquiry']
+            }
+          ],
+          tokens: [
+            { id: 'AH-001', branchId: 'b_h1', service: 'OPD Registration', name: 'Asha Devi', phone: '9826011111', priority: true, status: 'WAITING', counter: null, createdAt: now - 400000, calledAt: null, completedAt: null, ageBoost: 0 },
+            { id: 'AH-002', branchId: 'b_h1', service: 'Routine Checkup', name: 'Vikram Sen', phone: '9826022222', priority: false, status: 'WAITING', counter: null, createdAt: now - 300000, calledAt: null, completedAt: null, ageBoost: 0 },
+            { id: 'AH-003', branchId: 'b_h1', service: 'Billing Enquiry', name: 'Neha Jain', phone: '9826033333', priority: false, status: 'WAITING', counter: null, createdAt: now - 200000, calledAt: null, completedAt: null, ageBoost: 0 },
+            { id: 'CH-001', branchId: 'b_h2', service: 'General Registration', name: 'Dev Patel', phone: '9826044444', priority: false, status: 'WAITING', counter: null, createdAt: now - 180000, calledAt: null, completedAt: null, ageBoost: 0 },
+            { id: 'SC-001', branchId: 'b_c1', service: 'Fee Enquiry', name: 'Riya Gupta', phone: '9826055555', priority: false, status: 'WAITING', counter: null, createdAt: now - 150000, calledAt: null, completedAt: null, ageBoost: 0 },
+            { id: 'SB-001', branchId: 'b_b1', service: 'Account Enquiry', name: 'Manoj Kulkarni', phone: '9826066666', priority: true, status: 'WAITING', counter: null, createdAt: now - 120000, calledAt: null, completedAt: null, ageBoost: 0 },
+            { id: 'GC-001', branchId: 'b_g1', service: 'Certificate Enquiry', name: 'Pooja Yadav', phone: '9826077777', priority: false, status: 'WAITING', counter: null, createdAt: now - 100000, calledAt: null, completedAt: null, ageBoost: 0 }
+          ]
+        };
+      }
+
+      let memoryState = createSeedState();
+      let memoryVisits = [];
+      let state = loadState();
+      let myVisits = loadMyVisits();
+      let currentTokenId = null;
+      let currentEmployee = null;
+      let lang = 'en';
+      let revealedPhones = new Set();
+      let lastAlertKey = '';
+      let modalShownForKey = '';
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createSeedState();
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.branches) || !Array.isArray(parsed.tokens)) {
+            return createSeedState();
+          }
+          if (!Array.isArray(parsed.staffUsers)) parsed.staffUsers = DEFAULT_STAFF.map(u => ({ ...u }));
+          return parsed;
+        } catch (_) {
+          return memoryState;
+        }
+      }
+
+      function saveState() {
+        memoryState = state;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {}
+      }
+
+      function loadMyVisits() {
+        try {
+          const raw = localStorage.getItem(MY_VISITS_KEY);
+          return raw ? JSON.parse(raw) : [];
+        } catch (_) {
+          return memoryVisits;
+        }
+      }
+
+      function saveMyVisits() {
+        memoryVisits = myVisits;
+        try {
+          localStorage.setItem(MY_VISITS_KEY, JSON.stringify(myVisits));
+        } catch (_) {}
+      }
+
+      function esc(str) {
+        return String(str ?? '').replace(/[&<>"']/g, m => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
+
+      function maskPhone(phone) {
+        const d = String(phone || '').replace(/\D/g, '');
+        return d.length >= 4 ? 'XXXXXX' + d.slice(-4) : 'XXXXXX';
+      }
+
+      function toast(msg) {
+        const wrap = document.getElementById('toast-wrap');
+        if (!wrap) return;
+        const el = document.createElement('div');
+        el.className = 'toast';
+        el.textContent = msg;
+        wrap.appendChild(el);
+        setTimeout(() => el.remove(), 3200);
+      }
+
+      function playChime() {
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          const ctx = new Ctx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = 740;
+          gain.gain.value = 0.08;
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.25);
+        } catch (_) {}
+      }
+
+      function getBranch(id) {
+        return state.branches.find(b => b.id === id) || state.branches[0];
+      }
+
+      function getActiveCounterCount(branchOrId) {
+        const br = typeof branchOrId === 'string' ? getBranch(branchOrId) : branchOrId;
+        if (!br || !Array.isArray(br.counters)) return 1;
+        const n = br.counters.filter(c => c.status !== 'PAUSED').length;
+        return Math.max(1, n);
+      }
+
+      // Weighted fair priority queue: prevents normal token starvation
+      function getOrderedWaiting(branchId) {
+        const waiting = state.tokens.filter(t => t.branchId === branchId && t.status === 'WAITING');
+        const br = getBranch(branchId);
+        const forceNormal = (br?.priorityStreak || 0) >= MAX_PRIORITY_STREAK;
+        if (forceNormal) {
+          const normals = waiting.filter(t => !t.priority).sort((a, b) => a.createdAt - b.createdAt);
+          if (normals.length > 0) return [normals[0], ...waiting.filter(t => t.id !== normals[0].id)];
+        }
+        return waiting.sort((a, b) => {
+          const scoreA = (a.priority ? 100000000 : 0) + (a.ageBoost || 0) * 60000 - a.createdAt;
+          const scoreB = (b.priority ? 100000000 : 0) + (b.ageBoost || 0) * 60000 - b.createdAt;
+          return scoreB - scoreA;
+        });
+      }
+
+      window.switchView = function (view) {
+        document.getElementById('view-visitor').classList.toggle('hidden', view !== 'visitor');
+        document.getElementById('view-staff').classList.toggle('hidden', view !== 'staff');
+        document.getElementById('tab-visitor').className = (view === 'visitor' ? 'btn-active' : 'btn-ghost') + ' btn-sm';
+        document.getElementById('tab-staff').className = (view === 'staff' ? 'btn-active' : 'btn-ghost') + ' btn-sm';
+        renderAll();
+      };
+
+      window.toggleLang = function () {
+        lang = lang === 'en' ? 'hi' : 'en';
+        document.getElementById('btn-lang').textContent = lang === 'en' ? 'हिन्दी' : 'English';
+        document.getElementById('v-title').textContent = lang === 'en' ? 'Get Your Digital Token' : 'अपना डिजिटल टोकन लें';
+        document.getElementById('hdr-sub').textContent = lang === 'en' ? 'Less Waiting. Better Managing.' : 'कम प्रतीक्षा, बेहतर प्रबंधन।';
+        renderCategories();
+        renderPreTokenETA();
+      };
+
+      window.toggleContrast = function () {
+        document.body.classList.toggle('high-contrast');
+      };
+
+      function renderCategories() {
+        const sel = document.getElementById('v-category');
+        const prev = sel.value || 'hospital';
+        sel.innerHTML = CATEGORIES.map(c =>
+          `<option value="${c.id}">${esc(lang === 'hi' ? c.labelHi : c.label)}</option>`
+        ).join('');
+        sel.value = CATEGORIES.some(c => c.id === prev) ? prev : 'hospital';
+        renderBranchesForCategory();
+      }
+
+      window.onCategoryChange = function () {
+        renderBranchesForCategory();
+        renderPreTokenETA();
+      };
+
+      function renderBranchesForCategory() {
+        const catId = document.getElementById('v-category').value;
+        const list = state.branches.filter(b => b.categoryId === catId);
+        const sel = document.getElementById('v-branch');
+        sel.innerHTML = list.map(b =>
+          `<option value="${esc(b.id)}">${esc(b.name)}</option>`
+        ).join('');
+        renderServicesForBranch();
+      }
+
+      window.onBranchChange = function () {
+        renderServicesForBranch();
+        renderPreTokenETA();
+      };
+
+      function renderServicesForBranch() {
+        const br = getBranch(document.getElementById('v-branch').value);
+        document.getElementById('v-branch-addr').textContent = br ? br.address : '';
+        const sel = document.getElementById('v-service');
+        const svcs = br?.services || ['General Service'];
+        sel.innerHTML = svcs.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+      }
+
+      window.renderPreTokenETA = function () {
+        const br = getBranch(document.getElementById('v-branch').value);
+        if (!br) return;
+        const ordered = getOrderedWaiting(br.id);
+        const isPriority = document.getElementById('v-priority').checked;
+        const ahead = isPriority ? ordered.filter(t => t.priority).length : ordered.length;
+        const counters = getActiveCounterCount(br);
+        const waitMins = Math.ceil((ahead * br.avgMins) / counters);
+        const allPaused = br.counters.every(c => c.status === 'PAUSED');
+
+        const statusBadge = document.getElementById('v-branch-status');
+        statusBadge.textContent = allPaused ? 'PAUSED' : 'OPEN';
+        statusBadge.className = 'badge ' + (allPaused ? 'b-waiting' : 'b-called');
+
+        document.getElementById('eta-ahead').textContent = String(ahead);
+        document.getElementById('eta-avg').textContent = br.avgMins + 'm';
+        document.getElementById('eta-counters').textContent = String(counters);
+        document.getElementById('eta-wait').textContent = ahead === 0 ? 'Now' : `~${waitMins}m`;
+      };
+
+      window.generateToken = function () {
+        const name = document.getElementById('v-name').value.trim();
+        const phone = document.getElementById('v-phone').value.replace(/\D/g, '');
+        const priority = document.getElementById('v-priority').checked;
+        const consent = document.getElementById('v-consent').checked;
+        const br = getBranch(document.getElementById('v-branch').value);
+        const service = document.getElementById('v-service').value;
+
+        if (!name) return toast('Please enter visitor name.');
+        if (!/^\d{10}$/.test(phone)) return toast('Enter a valid 10-digit phone number.');
+        if (!consent) return toast('Please accept privacy consent.');
+
+        const dup = state.tokens.find(t =>
+          t.branchId === br.id && t.phone === phone && (t.status === 'WAITING' || t.status === 'CALLED')
+        );
+        if (dup) return toast(`Active token ${dup.id} already exists for this number.`);
+
+        br.seq = (br.seq || 0) + 1;
+        const id = `${br.prefix}-${String(br.seq).padStart(3, '0')}`;
+        const token = {
+          id,
+          branchId: br.id,
+          service,
+          name,
+          phone,
+          priority,
+          status: 'WAITING',
+          counter: null,
+          createdAt: Date.now(),
+          calledAt: null,
+          completedAt: null,
+          ageBoost: 0
+        };
+        state.tokens.push(token);
+        currentTokenId = id;
+        lastAlertKey = '';
+        modalShownForKey = '';
+        saveState();
+        document.getElementById('visitor-thankyou-card').style.display = 'none';
+        toast(`Token ${id} generated!`);
+        renderAll();
+      };
+
+      window.simulateAdvanceQueue = function () {
+        if (!currentTokenId) return toast('Generate a token first to test countdown.');
+        const tok = state.tokens.find(t => t.id === currentTokenId);
+        if (!tok) return;
+        const ordered = getOrderedWaiting(tok.branchId);
+        const firstWaiting = ordered.find(t => t.id !== tok.id);
+        if (firstWaiting) {
+          firstWaiting.status = 'COMPLETED';
+          firstWaiting.completedAt = Date.now();
+          saveState();
+          toast(`Demo: ${firstWaiting.id} completed ahead of you.`);
+        } else if (tok.status === 'WAITING') {
+          tok.status = 'CALLED';
+          tok.counter = 'Counter 1';
+          tok.calledAt = Date.now();
+          saveState();
+          toast(`Demo: ${tok.id} called to Counter 1.`);
+        } else if (tok.status === 'CALLED') {
+          tok.status = 'COMPLETED';
+          tok.completedAt = Date.now();
+          recordMyVisit(tok);
+          saveState();
+        }
+        renderAll();
+      };
+
+      function recordMyVisit(tok) {
+        const br = getBranch(tok.branchId);
+        if (!myVisits.some(v => v.id === tok.id && v.branchId === tok.branchId)) {
+          myVisits.unshift({
+            id: tok.id,
+            branchId: tok.branchId,
+            branchName: br?.name || tok.branchId,
+            service: tok.service,
+            status: tok.status,
+            at: Date.now()
+          });
+          saveMyVisits();
+        }
+      }
+
+      window.backToHome = function () {
+        currentTokenId = null;
+        lastAlertKey = '';
+        modalShownForKey = '';
+        document.getElementById('visitor-thankyou-card').style.display = 'none';
+        document.getElementById('v-name').value = '';
+        document.getElementById('v-phone').value = '';
+        document.getElementById('v-priority').checked = false;
+        renderAll();
+      };
+
+      function renderLiveToken() {
+        const tok = state.tokens.find(t => t.id === currentTokenId);
+        const badge = document.getElementById('live-status-badge');
+        const box = document.getElementById('live-token-content');
+        const alertBox = document.getElementById('live-alert-box');
+        const tyCard = document.getElementById('visitor-thankyou-card');
+
+        if (!tok) {
+          badge.textContent = 'NO ACTIVE TOKEN';
+          badge.className = 'badge b-skipped';
+          alertBox.innerHTML = '';
+          box.innerHTML = '<div class="muted">Generate a token on the left to track your live position.</div>';
+          return;
+        }
+
+        const br = getBranch(tok.branchId);
+        if (tok.status === 'COMPLETED') {
+          recordMyVisit(tok);
+          tyCard.style.display = 'block';
+          document.getElementById('ty-details').textContent =
+            `Token ${tok.id} at ${br?.name || ''} (${tok.service}) is complete.`;
+          badge.textContent = 'COMPLETED';
+          badge.className = 'badge b-completed';
+          alertBox.innerHTML = '';
+          box.innerHTML = `<div><b>${esc(tok.id)}</b> — Completed</div>`;
+          return;
+        }
+
+        tyCard.style.display = 'none';
+        const ordered = getOrderedWaiting(tok.branchId);
+        const ahead = tok.status === 'WAITING' ? Math.max(0, ordered.findIndex(t => t.id === tok.id)) : 0;
+        const counters = getActiveCounterCount(tok.branchId);
+        const eta = Math.ceil((ahead * (br?.avgMins || 4)) / counters);
+
+        badge.textContent = tok.status;
+        badge.className = 'badge ' + (tok.status === 'CALLED' ? 'b-called' : 'b-waiting');
+
+        if (tok.status === 'CALLED') {
+          alertBox.innerHTML = `<div class="alert-banner alert-urgent">🔔 IT'S YOUR TURN! Proceed to ${esc(tok.counter || 'Counter 1')}.</div>`;
+          const key = `CALLED-${tok.id}-${tok.counter}`;
+          if (modalShownForKey !== key) {
+            modalShownForKey = key;
+            playChime();
+            openTurnModal("Next, It's Your Turn!", `Token ${tok.id} — Please go to ${tok.counter || 'Counter 1'}.`);
+          }
+        } else if (ahead <= 2) {
+          alertBox.innerHTML = `<div class="alert-banner alert-urgent">⏳ Countdown: ${ahead} ${ahead === 1 ? 'person' : 'people'} ahead! Get ready.</div>`;
+          const key = `CD-${tok.id}-${ahead}`;
+          if (lastAlertKey !== key) {
+            lastAlertKey = key;
+            playChime();
+            if (ahead === 0 && modalShownForKey !== key) {
+              modalShownForKey = key;
+              openTurnModal("Next, It's Your Turn!", `Token ${tok.id} is next in line at ${br?.name || ''}.`);
+            }
+          }
+        } else {
+          alertBox.innerHTML = '';
+        }
+
+        box.innerHTML = `
+          <div class="row-between" style="margin-bottom:8px;">
+            <div class="token-hero">${esc(tok.id)}</div>
+            ${tok.priority ? '<span class="badge b-priority">PRIORITY</span>' : ''}
+          </div>
+          <div class="muted" style="margin-bottom:10px;">${esc(br?.name || '')} • ${esc(tok.service)}</div>
+          <div class="grid-3">
+            <div class="eta-stat"><div class="eta-val">${tok.status === 'CALLED' ? 0 : ahead}</div><div class="eta-lbl">People Ahead</div></div>
+            <div class="eta-stat"><div class="eta-val">${tok.status === 'CALLED' ? 'NOW' : '~' + eta + 'm'}</div><div class="eta-lbl">Est. Wait</div></div>
+            <div class="eta-stat"><div class="eta-val">${esc(tok.counter || '—')}</div><div class="eta-lbl">Counter</div></div>
+          </div>
+        `;
+      }
+
+      function renderMyHistory() {
+        const body = document.getElementById('my-history-body');
+        document.getElementById('my-history-count').textContent = `${myVisits.length} visits`;
+        if (!myVisits.length) {
+          body.innerHTML = '<tr><td colspan="4" class="muted">No past visits yet.</td></tr>';
+          return;
+        }
+        body.innerHTML = myVisits.slice(0, 15).map(v => `
+          <tr>
+            <td class="mono"><b>${esc(v.id)}</b></td>
+            <td>${esc(v.branchName)}</td>
+            <td>${esc(v.service)}</td>
+            <td><span class="badge b-completed">${esc(v.status)}</span></td>
+          </tr>
+        `).join('');
+      }
+
+      // Staff Auth & Registration
+      window.toggleDemoCreds = function () {
+        document.getElementById('demo-creds-box').classList.toggle('hidden');
+      };
+
+      window.openRegisterModal = function () {
+        const sel = document.getElementById('reg-cat');
+        sel.innerHTML = CATEGORIES.map(c => `<option value="${c.id}">${esc(c.label)}</option>`).join('');
+        document.getElementById('register-modal').classList.add('open');
+      };
+
+      window.closeRegisterModal = function () {
+        document.getElementById('register-modal').classList.remove('open');
+      };
+
+      window.registerBranchAndStaff = function () {
+        const catId = document.getElementById('reg-cat').value;
+        const name = document.getElementById('reg-branch-name').value.trim();
+        const address = document.getElementById('reg-branch-addr').value.trim() || 'Main Area';
+        const prefix = (document.getElementById('reg-prefix').value.trim() || 'BR').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4) || 'BR';
+        const avgMins = Math.max(1, Math.min(60, parseInt(document.getElementById('reg-avg').value, 10) || 4));
+        const empId = document.getElementById('reg-emp-id').value.trim().toUpperCase();
+        const pass = document.getElementById('reg-emp-pass').value;
+        const empName = document.getElementById('reg-emp-name').value.trim() || 'Branch Staff';
+
+        if (!name) return toast('Enter a branch name.');
+        if (!empId || pass.length < 4) return toast('Enter Employee ID and password (4+ chars).');
+        if (state.staffUsers.some(u => u.empId === empId)) return toast('Employee ID already exists.');
+
+        const branchId = 'b_' + Date.now();
+        state.branches.push({
+          id: branchId,
+          categoryId: catId,
+          prefix,
+          name,
+          address,
+          avgMins,
+          priorityStreak: 0,
+          seq: 0,
+          counters: makeCounters(),
+          services: ['General Enquiry', 'Registration', 'Support Desk']
+        });
+
+        const newUser = { empId, pass, name: empName, branchId };
+        state.staffUsers.push(newUser);
+        saveState();
+        currentEmployee = newUser;
+        closeRegisterModal();
+        toast(`Branch "${name}" registered!`);
+        renderCategories();
+        renderAll();
+      };
+
+      window.loginEmployee = function () {
+        const empId = document.getElementById('emp-id').value.trim().toUpperCase();
+        const pass = document.getElementById('emp-pass').value;
+        const user = state.staffUsers.find(u => u.empId === empId && u.pass === pass);
+        if (!user) return toast('Invalid Employee ID or password.');
+        currentEmployee = user;
+        revealedPhones.clear();
+        toast(`Signed in as ${user.name}`);
+        renderAll();
+      };
+
+      window.logoutEmployee = function () {
+        currentEmployee = null;
+        revealedPhones.clear();
+        document.getElementById('emp-pass').value = '';
+        renderAll();
+      };
+
+      function renderStaff() {
+        const loginCard = document.getElementById('staff-login-card');
+        const dash = document.getElementById('staff-dashboard');
+        if (!currentEmployee) {
+          loginCard.classList.remove('hidden');
+          dash.classList.add('hidden');
+          return;
+        }
+        loginCard.classList.add('hidden');
+        dash.classList.remove('hidden');
+
+        const br = getBranch(currentEmployee.branchId);
+        document.getElementById('staff-branch-badge').textContent = br.id.toUpperCase();
+        document.getElementById('staff-branch-name').textContent = br.name;
+        document.getElementById('staff-emp-info').textContent = `${currentEmployee.name} (${currentEmployee.empId}) • Isolated Branch Data`;
+        document.getElementById('fairness-note').textContent = `Priority streak: ${br.priorityStreak}/${MAX_PRIORITY_STREAK} (auto-promotes regular token after ${MAX_PRIORITY_STREAK})`;
+
+        document.getElementById('counters-grid').innerHTML = br.counters.map(c => {
+          const tok = c.tokenId ? state.tokens.find(t => t.id === c.tokenId && t.branchId === br.id && t.status === 'CALLED') : null;
+          const isServing = !!tok;
+          const isPaused = c.status === 'PAUSED';
+          const elapsed = tok?.calledAt ? Math.max(0, Math.floor((Date.now() - tok.calledAt) / 1000)) : 0;
+          const mm = String(Math.floor(elapsed / 60)).padStart(2, '0');
+          const ss = String(elapsed % 60).padStart(2, '0');
+
+          return `
+            <div class="counter-card ${isServing ? 'serving' : ''} ${isPaused ? 'paused' : ''}">
+              <div class="row-between">
+                <b>${esc(c.name)}</b>
+                <span class="badge ${isServing ? 'b-called' : isPaused ? 'b-waiting' : 'b-completed'}">${isServing ? 'SERVING' : c.status}</span>
+              </div>
+              ${isServing ? `
+                <div>
+                  <div class="row-between">
+                    <span class="token-hero">${esc(tok.id)}</span>
+                    <span class="mono" style="font-weight:900;">${mm}:${ss}</span>
+                  </div>
+                  <div style="font-weight:700;">${esc(tok.name)} • ${esc(tok.service)}</div>
+                  <div class="muted mono">${revealedPhones.has(tok.id) ? esc(tok.phone) : esc(maskPhone(tok.phone))}</div>
+                </div>
+                <div class="row-gap">
+                  <button class="btn-success btn-sm" onclick="finishCounterToken('${esc(c.id)}','${esc(tok.id)}','COMPLETED')">Complete</button>
+                  <button class="btn-warning btn-sm" onclick="finishCounterToken('${esc(c.id)}','${esc(tok.id)}','SKIPPED')">Skip</button>
+                  <button class="btn-danger btn-sm" onclick="finishCounterToken('${esc(c.id)}','${esc(tok.id)}','CANCELLED')">Cancel</button>
+                </div>
+              ` : `
+                <div class="muted">${isPaused ? 'Counter paused' : 'Idle & ready'}</div>
+                <div class="row-gap">
+                  <button class="btn-primary btn-sm" ${isPaused ? 'disabled' : ''} onclick="callNextToCounter('${esc(c.id)}')">Call Next</button>
+                  <button class="btn-outline btn-sm" onclick="toggleCounterPause('${esc(c.id)}')">${isPaused ? 'Resume' : 'Pause'}</button>
+                </div>
+              `}
+            </div>
+          `;
+        }).join('');
+
+        const waiting = getOrderedWaiting(br.id);
+        document.getElementById('staff-waiting-body').innerHTML = waiting.length ? waiting.map(t => {
+          const rev = revealedPhones.has(t.id);
+          return `
+            <tr>
+              <td class="mono"><b>${esc(t.id)}</b> ${t.priority ? '<span class="badge b-priority">P</span>' : ''}</td>
+              <td>${esc(t.name)}<div class="muted">${esc(t.service)}</div></td>
+              <td class="mono">${esc(rev ? t.phone : maskPhone(t.phone))} <button class="btn-ghost btn-sm" onclick="toggleReveal('${esc(t.id)}')">${rev ? 'Hide' : 'Reveal'}</button></td>
+              <td><button class="btn-danger btn-sm" onclick="cancelWaiting('${esc(t.id)}')">Cancel</button></td>
+            </tr>
+          `;
+        }).join('') : '<tr><td colspan="4" class="muted">No waiting tokens.</td></tr>';
+
+        const hist = state.tokens.filter(t => t.branchId === br.id && ['SKIPPED', 'COMPLETED', 'CANCELLED'].includes(t.status)).slice(-12).reverse();
+        document.getElementById('staff-history-body').innerHTML = hist.length ? hist.map(t => `
+          <tr>
+            <td class="mono"><b>${esc(t.id)}</b></td>
+            <td>${esc(t.service)}</td>
+            <td><span class="badge b-${t.status.toLowerCase()}">${esc(t.status)}</span></td>
+            <td>${t.status === 'SKIPPED' ? `<button class="btn-outline btn-sm" onclick="recallToken('${esc(t.id)}')">Recall</button>` : '—'}</td>
+          </tr>
+        `).join('') : '<tr><td colspan="4" class="muted">No history yet.</td></tr>';
+      }
+
+      window.autoAssignNext = function () {
+        if (!currentEmployee) return;
+        const br = getBranch(currentEmployee.branchId);
+        const idle = br.counters.find(c => c.status === 'IDLE');
+        if (!idle) return toast('All 3 counters are busy or paused.');
+        callNextToCounter(idle.id);
+      };
+
+      window.callNextToCounter = function (counterId) {
+        if (!currentEmployee) return;
+        const br = getBranch(currentEmployee.branchId);
+        const counter = br.counters.find(c => c.id === counterId);
+        if (!counter || counter.status !== 'IDLE') return;
+        const ordered = getOrderedWaiting(br.id);
+        if (!ordered.length) return toast('No waiting tokens at this branch.');
+
+        const next = ordered[0];
+        next.status = 'CALLED';
+        next.counter = counter.name;
+        next.calledAt = Date.now();
+        counter.status = 'SERVING';
+        counter.tokenId = next.id;
+        counter.calledAt = Date.now();
+        br.priorityStreak = next.priority ? (br.priorityStreak || 0) + 1 : 0;
+        saveState();
+        toast(`Called ${next.id} to ${counter.name}.`);
+        renderAll();
+      };
+
+      window.toggleCounterPause = function (counterId) {
+        if (!currentEmployee) return;
+        const br = getBranch(currentEmployee.branchId);
+        const counter = br.counters.find(c => c.id === counterId);
+        if (!counter || counter.status === 'SERVING') return;
+        counter.status = counter.status === 'PAUSED' ? 'IDLE' : 'PAUSED';
+        saveState();
+        renderAll();
+      };
+
+      window.finishCounterToken = function (counterId, tokenId, newStatus) {
+        if (!currentEmployee) return;
+        const br = getBranch(currentEmployee.branchId);
+        const tok = state.tokens.find(t => t.id === tokenId && t.branchId === br.id);
+        const counter = br.counters.find(c => c.id === counterId);
+        if (tok) {
+          tok.status = newStatus;
+          if (newStatus === 'COMPLETED') tok.completedAt = Date.now();
+        }
+        if (counter) {
+          counter.status = 'IDLE';
+          counter.tokenId = null;
+          counter.calledAt = null;
+        }
+        saveState();
+        toast(`${tokenId} marked ${newStatus}.`);
+        renderAll();
+      };
+
+      window.cancelWaiting = function (tokenId) {
+        if (!currentEmployee) return;
+        const tok = state.tokens.find(t => t.id === tokenId && t.branchId === currentEmployee.branchId);
+        if (tok) tok.status = 'CANCELLED';
+        saveState();
+        renderAll();
+      };
+
+      window.recallToken = function (tokenId) {
+        if (!currentEmployee) return;
+        const tok = state.tokens.find(t => t.id === tokenId && t.branchId === currentEmployee.branchId);
+        if (tok) {
+          tok.status = 'WAITING';
+          tok.ageBoost = (tok.ageBoost || 0) + 2;
+        }
+        saveState();
+        toast(`Recalled ${tokenId} to waiting queue.`);
+        renderAll();
+      };
+
+      window.toggleReveal = function (tokenId) {
+        if (revealedPhones.has(tokenId)) revealedPhones.delete(tokenId);
+        else revealedPhones.add(tokenId);
+        renderStaff();
+      };
+
+      window.exportBranchCSV = function () {
+        if (!currentEmployee) return;
+        const rows = state.tokens.filter(t => t.branchId === currentEmployee.branchId);
+        const lines = ['Token,Branch,Service,Name,PhoneMasked,Priority,Status,Counter'];
+        rows.forEach(t => {
+          lines.push([t.id, t.branchId, t.service, t.name, maskPhone(t.phone), t.priority ? 'YES' : 'NO', t.status, t.counter || ''].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+        });
+        const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `queuewise_${currentEmployee.branchId}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        toast('CSV exported.');
+      };
+
+      window.confirmResetDemo = function () {
+        document.getElementById('reset-modal').classList.add('open');
+      };
+      window.closeResetModal = function () {
+        document.getElementById('reset-modal').classList.remove('open');
+      };
+      window.resetDemoData = function () {
+        state = createSeedState();
+        saveState();
+        currentTokenId = null;
+        currentEmployee = null;
+        closeResetModal();
+        toast('Demo data reset.');
+        renderCategories();
+        renderAll();
+      };
+
+      function openTurnModal(title, desc) {
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-desc').textContent = desc;
+        document.getElementById('turn-modal').classList.add('open');
+      }
+      window.closeTurnModal = function () {
+        document.getElementById('turn-modal').classList.remove('open');
+      };
+
+      function renderAll() {
+        try {
+          renderPreTokenETA();
+          renderLiveToken();
+          renderMyHistory();
+          renderStaff();
+        } catch (err) {
+          document.getElementById('app-root').innerHTML = `<div class="card"><b>Render fallback:</b> ${esc(err.message)}</div>`;
+        }
+      }
+
+      setInterval(() => {
+        if (currentEmployee && !document.getElementById('view-staff').classList.contains('hidden')) {
+          renderStaff();
+        }
+      }, 1000);
+
+      renderCategories();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
