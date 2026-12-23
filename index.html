@@ -678,7 +678,10 @@
   <script>
     (function () {
       'use strict';
-
+      const SUPABASE_URL = "https://pczdjgykzovoalimtwan.supabase.co";
+      const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_9vds7vGthbIiizAw9_8a_A_Uwn4iRsD";
+      const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+      
       const STORAGE_KEY = 'queuewise_branded_v1';
       const MY_VISITS_KEY = 'queuewise_my_visits_v1';
       const MAX_PRIORITY_STREAK = 3;
